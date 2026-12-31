@@ -10,6 +10,7 @@ import {
   Download,
   Eraser,
   Grid3x3,
+  ImageDown,
   Loader2,
   LogIn,
   Plus,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { createMandalart, deleteMandalart, saveMandalart } from '@/app/actions/mandalart';
 import { MandalartGrid } from '@/components/mandalart/mandalart-grid';
+import { saveMandalartImage } from '@/lib/mandalart-image';
 import { cn } from '@/lib/utils';
 import {
   MANDALART_MAX_PER_USER,
@@ -69,6 +71,7 @@ export function MandalartWorkspace({ isLoggedIn, mandalarts, selectedId }: Props
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   // 최신 편집본 캐시(서버 목록이 아직 안 따라왔을 때 전환용) + 저장 대기열
   const currentIdRef = useRef<string | null>(initial?.id ?? null);
@@ -273,6 +276,19 @@ export function MandalartWorkspace({ isLoggedIn, mandalarts, selectedId }: Props
     router.refresh();
   };
 
+  const exportImage = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setError(null);
+    try {
+      await saveMandalartImage(title, data);
+    } catch {
+      setError('이미지를 만드는 중 오류가 발생했어요');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const clearAll = () => {
     applyChange(title, emptyMandalart());
     setConfirmClear(false);
@@ -455,6 +471,16 @@ export function MandalartWorkspace({ isLoggedIn, mandalarts, selectedId }: Props
           aria-label="만다라트 제목"
           className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-2 text-base font-bold focus:border-accent focus:outline-none"
         />
+        <button
+          type="button"
+          onClick={() => void exportImage()}
+          disabled={exporting || isMandalartEmpty(data)}
+          title="9×9 전체를 PNG 이미지로 저장"
+          className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/5 hover:text-white disabled:opacity-40 disabled:hover:bg-transparent"
+        >
+          {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageDown className="h-3.5 w-3.5" />}
+          이미지 저장
+        </button>
         {confirmClear ? (
           <span className="inline-flex items-center gap-1 text-xs">
             <span className="text-muted-foreground">모든 칸을 비울까요?</span>
