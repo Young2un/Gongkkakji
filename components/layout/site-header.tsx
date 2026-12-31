@@ -55,6 +55,12 @@ export async function SiteHeader() {
           >
             일정
           </Link>
+          <Link
+            href="/mandalart"
+            className="rounded-md px-3 py-2 text-sm text-foreground/70 transition-all hover:bg-white/5 hover:text-white font-medium"
+          >
+            만다라트
+          </Link>
           {profile && (profile.role === 'streamer' || profile.role === 'admin') && (
             <Link
               href="/admin/roulette"

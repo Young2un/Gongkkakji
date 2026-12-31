@@ -8,6 +8,7 @@ import {
   MessageCircle,
   Newspaper,
   BookOpen,
+  Grid3x3,
   User,
   CircleDot,
 } from 'lucide-react';
@@ -26,6 +27,7 @@ const BASE_ITEMS: NavItem[] = [
   { href: '/bubble', label: '공은talk', icon: MessageCircle, match: (p) => p.startsWith('/bubble') },
   { href: '/c/free', label: '게시판', icon: Newspaper, match: (p) => p.startsWith('/c/') },
   { href: '/wiki', label: '위키', icon: BookOpen, match: (p) => p.startsWith('/wiki') },
+  { href: '/mandalart', label: '만다라트', icon: Grid3x3, match: (p) => p.startsWith('/mandalart') },
   { href: '/profile', label: '프로필', icon: User, match: (p) => p.startsWith('/profile') || p.startsWith('/u/') },
 ];
 
