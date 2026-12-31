@@ -23,7 +23,7 @@ import {
   MANDALART_MAX_PER_USER,
   TITLE_MAX,
   clearGuestDraft,
-  countFilled,
+  countProgress,
   displayTitle,
   emptyMandalart,
   isMandalartEmpty,
@@ -321,7 +321,7 @@ export function MandalartWorkspace({ isLoggedIn, mandalarts, selectedId }: Props
     setGuestImport(null);
   };
 
-  const { filled, total } = countFilled(data);
+  const { filled, total, done, checkable } = countProgress(data);
   const canCreateMore = list.length < MANDALART_MAX_PER_USER;
 
   return (
@@ -334,7 +334,7 @@ export function MandalartWorkspace({ isLoggedIn, mandalarts, selectedId }: Props
             만다라트
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            핵심 목표 1개 → 세부 목표 8개 → 실천 과제 64개. 칸을 눌러 바로 적으세요.
+            핵심 목표 1개 → 세부 목표 8개 → 실천 과제 64개. 칸을 눌러 적고, 끝낸 건 ✓로 체크하세요.
           </p>
         </div>
         <SaveIndicator
@@ -343,14 +343,16 @@ export function MandalartWorkspace({ isLoggedIn, mandalarts, selectedId }: Props
           onRetry={() => void flush()}
           filled={filled}
           total={total}
+          done={done}
+          checkable={checkable}
         />
       </header>
 
       {/* 비로그인 안내 */}
       {!isLoggedIn && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm">
-          <div className="flex items-start gap-2 text-amber-100">
-            <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/10 bg-card/50 px-4 py-3 text-sm">
+          <div className="flex items-start gap-2 text-foreground/80">
+            <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
             <span>
               로그인하지 않아서 <b>이 브라우저에만 임시 저장</b>돼요. 다른 기기에서는 볼 수 없고, 브라우저 데이터를
               지우면 사라져요. 로그인하면 계정에 보관하고 여러 개를 만들 수 있어요.
@@ -535,12 +537,16 @@ function SaveIndicator({
   onRetry,
   filled,
   total,
+  done,
+  checkable,
 }: {
   isLoggedIn: boolean;
   status: SaveStatus;
   onRetry: () => void;
   filled: number;
   total: number;
+  done: number;
+  checkable: number;
 }) {
   let body: React.ReactNode;
   if (!isLoggedIn) {
@@ -594,8 +600,19 @@ function SaveIndicator({
   return (
     <div className="flex items-center gap-3 text-xs">
       <span className="text-muted-foreground tabular-nums">
-        {filled}/{total}칸
+        채움 {filled}/{total}
       </span>
+      {checkable > 0 && (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1 tabular-nums',
+            done === checkable ? 'text-accent font-bold' : 'text-muted-foreground'
+          )}
+        >
+          <Check className="h-3.5 w-3.5" />
+          완료 {done}/{checkable}
+        </span>
+      )}
       {body}
     </div>
   );

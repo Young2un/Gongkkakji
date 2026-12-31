@@ -21,6 +21,8 @@ const dataSchema = z.object({
       z.object({
         title: cellSchema,
         items: z.array(cellSchema).length(ITEM_COUNT),
+        done: z.boolean().default(false),
+        itemsDone: z.array(z.boolean()).length(ITEM_COUNT).default(Array(ITEM_COUNT).fill(false)),
       })
     )
     .length(GOAL_COUNT),

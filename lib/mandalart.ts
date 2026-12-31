@@ -21,6 +21,10 @@ export const GUEST_STORAGE_KEY = 'gongkkakji:mandalart:guest-draft:v1';
 export interface MandalartGoal {
   title: string;
   items: string[];
+  /** 세부 목표 자체를 끝냈는지 */
+  done: boolean;
+  /** 실천 과제별 완료 여부 (items와 같은 길이) */
+  itemsDone: boolean[];
 }
 
 export interface MandalartData {
@@ -47,6 +51,8 @@ export function emptyMandalart(): MandalartData {
     goals: Array.from({ length: GOAL_COUNT }, () => ({
       title: '',
       items: Array.from({ length: ITEM_COUNT }, () => ''),
+      done: false,
+      itemsDone: Array.from({ length: ITEM_COUNT }, () => false),
     })),
   };
 }
@@ -65,11 +71,17 @@ export function normalizeMandalart(input: unknown): MandalartData {
     for (let g = 0; g < GOAL_COUNT; g++) {
       const goal = src.goals[g];
       if (!goal || typeof goal !== 'object') continue;
-      base.goals[g].title = clampCell((goal as MandalartGoal).title);
-      const items = (goal as MandalartGoal).items;
-      if (Array.isArray(items)) {
+      const goalSrc = goal as Partial<MandalartGoal>;
+      base.goals[g].title = clampCell(goalSrc.title);
+      base.goals[g].done = goalSrc.done === true;
+      if (Array.isArray(goalSrc.items)) {
         for (let i = 0; i < ITEM_COUNT; i++) {
-          base.goals[g].items[i] = clampCell(items[i]);
+          base.goals[g].items[i] = clampCell(goalSrc.items[i]);
+        }
+      }
+      if (Array.isArray(goalSrc.itemsDone)) {
+        for (let i = 0; i < ITEM_COUNT; i++) {
+          base.goals[g].itemsDone[i] = goalSrc.itemsDone[i] === true;
         }
       }
     }
@@ -82,14 +94,46 @@ export function isMandalartEmpty(d: MandalartData): boolean {
   return d.goals.every((g) => !g.title.trim() && g.items.every((i) => !i.trim()));
 }
 
-/** 채운 칸 수 (총 73칸: 핵심 1 + 세부 8 + 실천 64) */
-export function countFilled(d: MandalartData): { filled: number; total: number } {
+/**
+ * 진행 상황
+ * - filled/total : 채운 칸 수 (총 73칸: 핵심 1 + 세부 8 + 실천 64)
+ * - done/checkable : 완료 체크 수 / 체크할 수 있는(내용이 있는 세부 목표·실천 과제) 칸 수
+ */
+export function countProgress(d: MandalartData): {
+  filled: number;
+  total: number;
+  done: number;
+  checkable: number;
+} {
   let filled = d.core.trim() ? 1 : 0;
+  let done = 0;
+  let checkable = 0;
   for (const g of d.goals) {
-    if (g.title.trim()) filled++;
-    for (const i of g.items) if (i.trim()) filled++;
+    if (g.title.trim()) {
+      filled++;
+      checkable++;
+      if (g.done) done++;
+    }
+    g.items.forEach((item, i) => {
+      if (!item.trim()) return;
+      filled++;
+      checkable++;
+      if (g.itemsDone[i]) done++;
+    });
   }
-  return { filled, total: 1 + GOAL_COUNT + GOAL_COUNT * ITEM_COUNT };
+  return { filled, total: 1 + GOAL_COUNT + GOAL_COUNT * ITEM_COUNT, done, checkable };
+}
+
+/** 블록 하나(세부 목표 g)의 완료 수 / 내용 있는 실천 과제 수 */
+export function goalProgress(g: MandalartGoal): { done: number; checkable: number } {
+  let done = 0;
+  let checkable = 0;
+  g.items.forEach((item, i) => {
+    if (!item.trim()) return;
+    checkable++;
+    if (g.itemsDone[i]) done++;
+  });
+  return { done, checkable };
 }
 
 /** 제목이 비어 있으면 핵심 목표를, 그것도 없으면 기본 문구를 쓴다 */
